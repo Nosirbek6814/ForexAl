@@ -1,0 +1,42 @@
+
+name: Build Forex AI Analyzer APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ForexAIAnalyzer_GitHub.zip'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Extract project
+        run: unzip ForexAIAnalyzer_GitHub.zip -d .
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Install dependencies
+        run: cd ForexAI && flutter pub get
+
+      - name: Build APK
+        run: cd ForexAI && flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ForexAIAnalyzer-APK
+          path: ForexAI/build/app/outputs/flutter-apk/app-release.apk
