@@ -11,12 +11,13 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Extract project
-        run: unzip ForexAIAnalyzer_GitHub.zip -d .
+        run: unzip -o ForexAIAnalyzer_GitHub.zip -d .
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -29,14 +30,32 @@ jobs:
         with:
           channel: stable
 
+      - name: Find Flutter project
+        run: |
+          PROJECT_FILE=$(find . -name pubspec.yaml -not -path '*/.dart_tool/*' | head -n 1)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "pubspec.yaml not found"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> $GITHUB_ENV
+
+      - name: Create Android platform
+        run: |
+          cd "$PROJECT_DIR"
+          flutter create --platforms=android .
+
       - name: Install dependencies
-        run: cd ForexAI && flutter pub get
+        run: |
+          cd "$PROJECT_DIR"
+          flutter pub get
 
       - name: Build APK
-        run: cd ForexAI && flutter build apk --release
+        run: |
+          cd "$PROJECT_DIR"
+          flutter build apk --release
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ForexAIAnalyzer-APK
-          path: ForexAI/build/app/outputs/flutter-apk/app-release.apk
+          path: '**/build/app/outputs/flutter-apk/app-release.apk'
